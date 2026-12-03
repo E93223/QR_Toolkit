@@ -6,26 +6,41 @@ import zxingcpp
 
 
 class ReaderPage:
-    def __init__(self, parent):
+
+    def __init__(self, parent, colors=None):
         self.parent = parent
 
-        # Theme
-        self.bg_color = "#1E1E2E"
-        self.card_color = "#313244"
-        self.accent_color = "#00D4FF"
-        self.text_color = "#FFFFFF"
+        self.colors = colors or {
+            "bg": "#1E1E2E",
+            "card": "#313244",
+            "accent": "#00D4FF",
+            "text": "#FFFFFF",
+            "secondary": "#CDD6F4",
+            "muted": "#A6ADC8",
+            "border": "#45475A",
+            "button_text": "#11111B",
+            "accent_active": "#89DCEB",
+            "success": "#A6E3A1",
+            "error": "#F38BA8"
+        }
 
-        # Image references
+        self.bg_color = self.colors["bg"]
+        self.card_color = self.colors["card"]
+        self.accent_color = self.colors["accent"]
+        self.text_color = self.colors["text"]
+
         self.current_image = None
         self.preview_image = None
 
         self.create_page()
 
     def create_page(self):
+
         self.container = tk.Frame(
             self.parent,
             bg=self.bg_color
         )
+
         self.container.pack(
             fill="both",
             expand=True,
@@ -47,7 +62,7 @@ class ReaderPage:
             text="Load an image and decode its QR Code content.",
             font=("Segoe UI", 10),
             bg=self.bg_color,
-            fg="#CDD6F4"
+            fg=self.colors["secondary"]
         ).pack(anchor="w", pady=(0, 15))
 
         # Select image button
@@ -57,8 +72,9 @@ class ReaderPage:
             command=self.select_image,
             font=("Segoe UI", 10, "bold"),
             bg=self.accent_color,
-            fg="#11111B",
-            activebackground="#89DCEB",
+            fg=self.colors["button_text"],
+            activebackground=self.colors["accent_active"],
+            activeforeground=self.colors["button_text"],
             relief="flat",
             padx=20,
             pady=9,
@@ -70,18 +86,25 @@ class ReaderPage:
             self.container,
             bg=self.card_color,
             padx=10,
-            pady=10
+            pady=10,
+            highlightthickness=1,
+            highlightbackground=self.colors["border"]
         )
-        self.preview_frame.pack(fill="x", pady=(0, 12))
+
+        self.preview_frame.pack(
+            fill="x",
+            pady=(0, 12)
+        )
 
         self.preview_label = tk.Label(
             self.preview_frame,
             text="No image selected",
             font=("Segoe UI", 10),
             bg=self.card_color,
-            fg="#A6ADC8",
+            fg=self.colors["muted"],
             height=7
         )
+
         self.preview_label.pack()
 
         # Scan button
@@ -90,14 +113,16 @@ class ReaderPage:
             text="SCAN QR CODE",
             command=self.scan_qr,
             font=("Segoe UI", 10, "bold"),
-            bg="#A6E3A1",
-            fg="#11111B",
+            bg=self.colors["success"],
+            fg=self.colors["button_text"],
+            activebackground=self.colors["success"],
             relief="flat",
             padx=20,
             pady=8,
             cursor="hand2",
             state="disabled"
         )
+
         self.scan_button.pack(pady=(0, 12))
 
         # Result heading
@@ -122,7 +147,11 @@ class ReaderPage:
             padx=10,
             pady=10
         )
-        self.result_text.pack(fill="both", expand=True)
+
+        self.result_text.pack(
+            fill="both",
+            expand=True
+        )
 
         # Copy button
         tk.Button(
@@ -132,6 +161,8 @@ class ReaderPage:
             font=("Segoe UI", 9, "bold"),
             bg=self.card_color,
             fg=self.text_color,
+            activebackground=self.colors["border"],
+            activeforeground=self.text_color,
             relief="flat",
             padx=18,
             pady=7,
@@ -144,11 +175,13 @@ class ReaderPage:
             text="Ready to scan",
             font=("Segoe UI", 9),
             bg=self.bg_color,
-            fg="#A6ADC8"
+            fg=self.colors["muted"]
         )
+
         self.status_label.pack(anchor="w")
 
     def select_image(self):
+
         file_path = filedialog.askopenfilename(
             title="Select QR Code Image",
             filetypes=[
@@ -165,11 +198,13 @@ class ReaderPage:
 
             self.current_image = image
 
-            # Create preview
             preview = image.copy()
             preview.thumbnail((400, 180))
 
-            self.preview_image = ImageTk.PhotoImage(preview)
+            self.preview_image = ImageTk.PhotoImage(
+                preview,
+                master=self.preview_label
+            )
 
             self.preview_label.config(
                 image=self.preview_image,
@@ -177,18 +212,24 @@ class ReaderPage:
                 height=0
             )
 
-            self.scan_button.config(state="normal")
+            self.scan_button.config(
+                state="normal"
+            )
 
             self.result_text.delete("1.0", "end")
 
             self.status_label.config(
                 text="Image loaded successfully.",
-                fg="#A6E3A1"
+                fg=self.colors["success"]
             )
 
         except Exception as error:
+
             self.current_image = None
-            self.scan_button.config(state="disabled")
+
+            self.scan_button.config(
+                state="disabled"
+            )
 
             messagebox.showerror(
                 "Image Error",
@@ -196,24 +237,29 @@ class ReaderPage:
             )
 
     def format_qr_content(self, content):
+
         if not content.startswith("WIFI:"):
             return content
 
         wifi_data = content[5:].rstrip(";")
+
         fields = []
         current = ""
         escaped = False
 
-        # Split fields while preserving escaped semicolons
         for char in wifi_data:
+
             if escaped:
                 current += char
                 escaped = False
+
             elif char == "\\":
                 escaped = True
+
             elif char == ";":
                 fields.append(current)
                 current = ""
+
             else:
                 current += char
 
@@ -227,15 +273,18 @@ class ReaderPage:
             "H": "Hidden Network"
         }
 
-        result = ["Wi-Fi QR Code Information", ""]
+        result = [
+            "Wi-Fi QR Code Information",
+            ""
+        ]
 
         for field in fields:
+
             if ":" not in field:
                 continue
 
             key, value = field.split(":", 1)
 
-            # Restore escaped characters
             value = (
                 value.replace(r"\;", ";")
                 .replace(r"\:", ":")
@@ -244,12 +293,16 @@ class ReaderPage:
 
             label = labels.get(key, key)
 
-            result.append(f"{label}: {value}")
+            result.append(
+                f"{label}: {value}"
+            )
 
         return "\n".join(result)
 
     def scan_qr(self):
+
         if self.current_image is None:
+
             messagebox.showwarning(
                 "No Image",
                 "Please select an image first."
@@ -257,13 +310,18 @@ class ReaderPage:
             return
 
         try:
+
             barcodes = zxingcpp.read_barcodes(
                 self.current_image
             )
 
-            self.result_text.delete("1.0", "end")
+            self.result_text.delete(
+                "1.0",
+                "end"
+            )
 
             if not barcodes:
+
                 self.result_text.insert(
                     "end",
                     "No QR Code detected by ZXing-C++."
@@ -271,11 +329,16 @@ class ReaderPage:
 
                 self.status_label.config(
                     text="No QR Code detected.",
-                    fg="#F38BA8"
+                    fg=self.colors["error"]
                 )
+
                 return
 
-            for index, barcode in enumerate(barcodes, start=1):
+            for index, barcode in enumerate(
+                barcodes,
+                start=1
+            ):
+
                 formatted_content = self.format_qr_content(
                     barcode.text
                 )
@@ -288,10 +351,11 @@ class ReaderPage:
 
             self.status_label.config(
                 text=f"{len(barcodes)} QR Code(s) detected successfully!",
-                fg="#A6E3A1"
+                fg=self.colors["success"]
             )
 
         except Exception as error:
+
             messagebox.showerror(
                 "Scanning Error",
                 str(error)
@@ -299,20 +363,23 @@ class ReaderPage:
 
             self.status_label.config(
                 text="QR scanning failed.",
-                fg="#F38BA8"
+                fg=self.colors["error"]
             )
 
     def copy_result(self):
+
         result = self.result_text.get(
             "1.0",
             "end-1c"
         ).strip()
 
         if not result:
+
             messagebox.showwarning(
                 "Empty Result",
                 "There is no result to copy."
             )
+
             return
 
         self.parent.clipboard_clear()
@@ -321,5 +388,5 @@ class ReaderPage:
 
         self.status_label.config(
             text="Result copied successfully!",
-            fg="#A6E3A1"
+            fg=self.colors["success"]
         )

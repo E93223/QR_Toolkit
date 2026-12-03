@@ -1,45 +1,168 @@
 
 import tkinter as tk
+from tkinter import messagebox
+import os
+import json
+from modules.about import AboutPage
+
 from modules.home import HomePage
 from modules.generator import GeneratorPage
 from modules.reader import ReaderPage
+from modules.settings import SettingsPage
+from modules.theme import get_theme
 
 
 class QRToolkitApp:
+
     def __init__(self, root):
         self.root = root
 
         self.root.title("QR Toolkit")
         self.root.geometry("1000x700")
         self.root.minsize(850, 600)
-        self.root.configure(bg="#1E1E2E")
-
-        self.bg_color = "#1E1E2E"
-        self.sidebar_color = "#181825"
-        self.accent_color = "#00D4FF"
-        self.text_color = "#FFFFFF"
 
         self.nav_buttons = {}
         self.current_page = None
         self.page_instance = None
 
+        self.settings_directory = os.path.join(
+            os.getenv("APPDATA", os.path.expanduser("~")),
+            "QR_Toolkit"
+        )
+
+        self.settings_file = os.path.join(
+            self.settings_directory,
+            "settings.json"
+        )
+
+        self.settings = self.load_settings()
+
+        self.apply_theme()
+
         self.create_layout()
         self.show_page("Home")
 
+    def load_settings(self):
+
+        default_settings = {
+            "theme": "Dark",
+            "qr_color": "#000000",
+            "background_color": "#FFFFFF",
+            "save_location": os.path.join(
+                os.path.expanduser("~"),
+                "Desktop"
+            )
+        }
+
+        try:
+            if os.path.exists(self.settings_file):
+
+                with open(
+                    self.settings_file,
+                    "r",
+                    encoding="utf-8"
+                ) as file:
+
+                    saved_settings = json.load(file)
+
+                if isinstance(saved_settings, dict):
+                    default_settings.update(saved_settings)
+
+        except (OSError, json.JSONDecodeError):
+            pass
+
+        return default_settings
+
+    def apply_theme(self):
+
+        self.colors = get_theme(
+            self.settings.get("theme", "Dark")
+        )
+
+        self.bg_color = self.colors["bg"]
+        self.sidebar_color = self.colors["sidebar"]
+        self.accent_color = self.colors["accent"]
+        self.text_color = self.colors["text"]
+
+        self.root.configure(
+            bg=self.bg_color
+        )
+
+    def save_settings(self, updated_settings):
+
+        try:
+            os.makedirs(
+                self.settings_directory,
+                exist_ok=True
+            )
+
+            with open(
+                self.settings_file,
+                "w",
+                encoding="utf-8"
+            ) as file:
+
+                json.dump(
+                    updated_settings,
+                    file,
+                    indent=4,
+                    ensure_ascii=False
+                )
+
+            self.settings = updated_settings
+
+            self.apply_theme()
+
+            # Rebuild the interface using the new theme
+            for widget in self.root.winfo_children():
+                widget.destroy()
+
+            self.nav_buttons = {}
+            self.page_instance = None
+
+            self.create_layout()
+
+            self.show_page(
+                self.current_page or "Settings"
+            )
+
+            messagebox.showinfo(
+                "Settings Saved",
+                "Your settings have been saved successfully."
+            )
+
+        except OSError as error:
+
+            messagebox.showerror(
+                "Settings Error",
+                str(error)
+            )
+
     def create_layout(self):
+
         self.sidebar = tk.Frame(
             self.root,
             bg=self.sidebar_color,
             width=220
         )
-        self.sidebar.pack(side="left", fill="y")
+
+        self.sidebar.pack(
+            side="left",
+            fill="y"
+        )
+
         self.sidebar.pack_propagate(False)
 
         self.content = tk.Frame(
             self.root,
             bg=self.bg_color
         )
-        self.content.pack(side="right", fill="both", expand=True)
+
+        self.content.pack(
+            side="right",
+            fill="both",
+            expand=True
+        )
 
         tk.Label(
             self.sidebar,
@@ -54,7 +177,7 @@ class QRToolkitApp:
             text="QR Code Management Suite",
             font=("Segoe UI", 9),
             bg=self.sidebar_color,
-            fg="#A6ADC8"
+            fg=self.colors["muted"]
         ).pack(pady=(0, 30))
 
         pages = [
@@ -69,6 +192,7 @@ class QRToolkitApp:
             self.create_navigation_button(page)
 
     def create_navigation_button(self, page_name):
+
         button = tk.Button(
             self.sidebar,
             text=page_name,
@@ -76,7 +200,7 @@ class QRToolkitApp:
             bg=self.sidebar_color,
             fg=self.text_color,
             activebackground=self.accent_color,
-            activeforeground="#000000",
+            activeforeground=self.colors["button_text"],
             relief="flat",
             anchor="w",
             padx=25,
@@ -85,10 +209,16 @@ class QRToolkitApp:
             command=lambda: self.show_page(page_name)
         )
 
-        button.pack(fill="x", padx=10, pady=4)
+        button.pack(
+            fill="x",
+            padx=10,
+            pady=4
+        )
+
         self.nav_buttons[page_name] = button
 
     def show_page(self, page_name):
+
         for widget in self.content.winfo_children():
             widget.destroy()
 
@@ -96,11 +226,13 @@ class QRToolkitApp:
         self.page_instance = None
 
         for name, button in self.nav_buttons.items():
+
             if name == page_name:
                 button.configure(
                     bg=self.accent_color,
-                    fg="#000000"
+                    fg=self.colors["button_text"]
                 )
+
             else:
                 button.configure(
                     bg=self.sidebar_color,
@@ -108,60 +240,55 @@ class QRToolkitApp:
                 )
 
         if page_name == "Home":
+
             self.page_instance = HomePage(
                 self.content,
-                self.show_page
+                self.show_page,
+                self.colors
             )
             return
-        
+
         if page_name == "QR Generator":
+
             self.page_instance = GeneratorPage(
-                self.content
+                self.content,
+                self.settings,
+                self.colors
             )
             return
+
         if page_name == "QR Reader":
+
             self.page_instance = ReaderPage(
-                self.content
-         )
+                self.content,
+                self.colors
+            )
             return
 
-    
-        page_titles = {
-            "QR Reader": "QR Code Reader",
-            "QR Generator": "QR Code Generator",
-            "Settings": "Application Settings",
-            "About": "About QR Toolkit"
-        }
+        if page_name == "Settings":
 
-        descriptions = {
-            "QR Reader": "Read and decode QR Codes from image files.",
-            "QR Generator": "Create and customize your own QR Codes.",
-            "Settings": "Application configuration will be available here.",
-            "About": "QR Toolkit - QR Code Management Suite."
-        }
+            self.page_instance = SettingsPage(
+                self.content,
+                self.settings,
+                self.save_settings,
+                self.colors
+            )
+            return
 
-        tk.Label(
-            self.content,
-            text=page_titles[page_name],
-            font=("Segoe UI", 24, "bold"),
-            bg=self.bg_color,
-            fg=self.accent_color
-        ).pack(pady=(100, 20))
+        if page_name == "About":
 
-        tk.Label(
-            self.content,
-            text=descriptions[page_name],
-            font=("Segoe UI", 12),
-            bg=self.bg_color,
-            fg="#CDD6F4"
-        ).pack(pady=10)
-
+            self.page_instance = AboutPage(
+                self.content,
+                self.colors
+            )
+            return
 
     def run(self):
         self.root.mainloop()
 
 
 if __name__ == "__main__":
+
     root = tk.Tk()
     app = QRToolkitApp(root)
     app.run()

@@ -27,26 +27,36 @@ Built with Python and Tkinter, it provides a simple and user-friendly environmen
 
 ## Technologies Used
 
-- **Python** — Core programming language.
-- **Tkinter** — Graphical user interface.
-- **qrcode** — QR Code generation.
-- **Pillow** — Image processing and preview.
-- **ZXing-C++** — QR Code detection and decoding.
+- **Python** â€” Core programming language.
+- **Tkinter** â€” Graphical user interface.
+- **qrcode** â€” QR Code generation.
+- **Pillow** â€” Image processing and preview.
+- **ZXing-C++** â€” QR Code detection and decoding.
 
 ## Project Structure
 
 ```text
 QR_Toolkit/
-│
-├── main.py
-├── requirements.txt
-├── README.md
-├── .gitignore
-│
-└── modules/
-    ├── home.py
-    ├── generator.py
-    └── reader.py
+|
+|-- main.py
+|-- requirements.txt
+|-- README.md
+|-- .gitignore
+|-- QR_Toolkit.spec
+|
+|-- modules/
+|   |-- home.py
+|   |-- generator.py
+|   |-- reader.py
+|   |-- settings.py
+|   |-- theme.py
+|   |-- about.py
+|
+|-- assets/
+|   |-- icons/
+|   |-- images/
+|
+|-- generated_qr/
 ```
 
 ## Installation
@@ -54,7 +64,7 @@ QR_Toolkit/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/QR_Toolkit.git
+git clone https://github.com/E93223/QR_Toolkit.git
 ```
 
 ### 2. Navigate to the Project Directory
@@ -108,11 +118,35 @@ QR Toolkit provides a unified graphical interface with dedicated sections for:
 - Windows, macOS, or Linux
 - Required Python packages listed in `requirements.txt`
 
+
 ## Project Status
 
-**Development Version**
+**Version 1.1.0 - Feature Update**
 
-QR Toolkit is an actively developed desktop application. Additional features and improvements may be introduced in future releases.
+QR Toolkit is an actively developed desktop application. This release introduces new interface customization and application management features while preserving the original QR Code generation and reading functionality.
+
+### What's New in Version 1.1.0
+
+- Added Dark and Light themes.
+- Added persistent application settings.
+- Added customizable default QR Code colors.
+- Added configurable default save location.
+- Added a dedicated About page.
+- Improved visual consistency across application pages.
+
+## Version History
+
+### v1.1.0
+- Introduced Dark and Light themes.
+- Expanded application settings.
+- Added About page.
+- Improved user interface consistency.
+
+### v1.0.0
+- Initial release of QR Toolkit.
+- QR Code Generator.
+- QR Code Reader.
+- PNG and JPEG image support.
 
 ---
 
