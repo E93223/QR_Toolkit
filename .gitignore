@@ -22,3 +22,22 @@ Thumbs.db
 build/
 dist/
 *.zip
+
+# Secure QR Vault files
+*.qrvault
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+secrets/
+secrets.json
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local application settings
+settings.json

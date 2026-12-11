@@ -3,11 +3,12 @@ import tkinter as tk
 from tkinter import messagebox
 import os
 import json
+from modules.security import SecurityPage
+from modules.secure_generator import SecureGeneratorPage
 from modules.about import AboutPage
-
+from core.session_manager import SessionManager
+from modules.secure_reader import SecureReaderPage
 from modules.home import HomePage
-from modules.generator import GeneratorPage
-from modules.reader import ReaderPage
 from modules.settings import SettingsPage
 from modules.theme import get_theme
 
@@ -16,6 +17,11 @@ class QRToolkitApp:
 
     def __init__(self, root):
         self.root = root
+        # Register secure application shutdown handler.
+        self.root.protocol(
+            "WM_DELETE_WINDOW",
+            self.secure_shutdown
+        )
 
         self.root.title("QR Toolkit")
         self.root.geometry("1000x700")
@@ -39,8 +45,36 @@ class QRToolkitApp:
 
         self.apply_theme()
 
+        self.session_manager = SessionManager(self.root)
         self.create_layout()
         self.show_page("Home")
+
+        self.root.bind_all(
+            "<KeyPress>",
+            self.refresh_session_activity,
+            add="+"
+        )
+
+        self.root.bind_all(
+            "<ButtonPress>",
+            self.refresh_session_activity,
+            add="+"
+        )
+
+        self.root.bind_all(
+            "<MouseWheel>",
+            self.refresh_session_activity,
+            add="+"
+        )
+
+    def refresh_session_activity(self, event=None):
+
+        if not hasattr(self, "session_manager"):
+            return
+
+        if self.session_manager.is_active:
+            self.session_manager.refresh()
+
 
     def load_settings(self):
 
@@ -184,8 +218,9 @@ class QRToolkitApp:
             "Home",
             "QR Reader",
             "QR Generator",
+            "Security",
             "Settings",
-            "About"
+            "About",
         ]
 
         for page in pages:
@@ -219,11 +254,29 @@ class QRToolkitApp:
 
     def show_page(self, page_name):
 
+        if self.page_instance is not None:
+            cleanup = getattr(
+                self.page_instance,
+                "clear_sensitive_data",
+                None
+            )
+
+            if callable(cleanup):
+                cleanup()
+
+        # Destroy widgets from the previous page.
         for widget in self.content.winfo_children():
             widget.destroy()
 
         self.current_page = page_name
         self.page_instance = None
+        # Start inactivity session only on sensitive pages.
+        if page_name in ("QR Generator", "QR Reader"):
+            self.session_manager.start(
+                self.handle_session_timeout
+            )
+        else:
+            self.session_manager.end()
 
         for name, button in self.nav_buttons.items():
 
@@ -250,7 +303,7 @@ class QRToolkitApp:
 
         if page_name == "QR Generator":
 
-            self.page_instance = GeneratorPage(
+            self.page_instance = SecureGeneratorPage(
                 self.content,
                 self.settings,
                 self.colors
@@ -258,9 +311,9 @@ class QRToolkitApp:
             return
 
         if page_name == "QR Reader":
-
-            self.page_instance = ReaderPage(
+            self.page_instance = SecureReaderPage(
                 self.content,
+                self,
                 self.colors
             )
             return
@@ -283,8 +336,49 @@ class QRToolkitApp:
             )
             return
 
+        if page_name == "Security":
+
+            self.page_instance = SecurityPage(
+                self.content,
+                self,
+                self.colors
+            )
+            return
+    def handle_session_timeout(self):
+        self.show_page("Home")
+        messagebox.showwarning(
+            "Session Expired",
+            "Your session has expired due to inactivity.\n"
+            "Return to Home and reopen sensitive files when needed."
+        )
+
     def run(self):
         self.root.mainloop()
+
+    def secure_shutdown(self):
+
+        try:
+            # Clear sensitive data from the current page.
+            if self.page_instance is not None:
+
+                cleanup = getattr(
+                    self.page_instance,
+                    "clear_sensitive_data",
+                    None
+                )
+
+                if callable(cleanup):
+                    cleanup()
+
+        finally:
+            try:
+                # Stop the inactivity session timer.
+                if hasattr(self, "session_manager"):
+                    self.session_manager.end()
+
+            finally:
+                # Close the application window.
+                self.root.destroy()
 
 
 if __name__ == "__main__":
