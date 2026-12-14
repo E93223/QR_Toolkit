@@ -84,13 +84,13 @@ class TestSecureContainer(unittest.TestCase):
         self.assertNotEqual(first, second)
 
         self.assertNotEqual(
-            first[32:48],
-            second[32:48]
+            first[24:40],
+            second[24:40]
         )
 
         self.assertNotEqual(
-            first[48:60],
-            second[48:60]
+            first[40:52],
+            second[40:52]
         )
 
 

@@ -260,7 +260,7 @@ class SecureGeneratorPage:
                 text=self.background_color
             )
 
-    def clear_sensitive_fields(self):
+    def clear_sensitive_data(self):
 
         self.input_entry.delete(0, tk.END)
         self.password_entry.delete(0, tk.END)
@@ -317,6 +317,7 @@ class SecureGeneratorPage:
         )
 
         if not file_path:
+            self.clear_sensitive_data()
             return
 
         try:
@@ -337,8 +338,6 @@ class SecureGeneratorPage:
                 back_color=self.background_color
             )
 
-            self.clear_sensitive_fields()
-
             self.status_label.config(
                 text="Encrypted QR Vault created successfully.",
                 fg=self.colors["success"]
@@ -352,6 +351,10 @@ class SecureGeneratorPage:
             )
 
         except FileExistsError:
+            self.status_label.config(
+                text="QR Vault creation failed.",
+                fg=self.colors["error"]
+            )
 
             messagebox.showerror(
                 "File Already Exists",
@@ -359,7 +362,7 @@ class SecureGeneratorPage:
                 "Choose another filename."
             )
 
-        except (ValueError, TypeError, OSError) as error:
+        except (ValueError, TypeError, OSError):
 
             self.status_label.config(
                 text="QR Vault creation failed.",
@@ -368,7 +371,8 @@ class SecureGeneratorPage:
 
             messagebox.showerror(
                 "Secure Vault Error",
-                str(error)
+                "The QR Vault could not be created. "
+                "Please check your input, password, and save location."
             )
 
         except Exception:
@@ -386,4 +390,5 @@ class SecureGeneratorPage:
 
         finally:
 
+            self.clear_sensitive_data()
             self.save_button.config(state="normal")
